@@ -193,26 +193,29 @@ function HourlyLineIn({ hours, label, f, className }: { hours: HourValue[]; labe
   );
 }
 
-/** A month of daily AQI in a few pixels, for the ranking table. */
+/**
+ * A month of daily AQI in a few pixels, for the ranking table. One path per AQI level rather than
+ * a rect per day: 50 cities × 30 days would otherwise add 1,500 elements to that page.
+ */
 export function Sparkline({ days }: { days: HistoryDay[] }) {
   const w = 90;
   const h = 22;
   const slot = w / days.length;
   const top = scaleTop(days.map((d) => d.aqi ?? 0));
+  const byLevel = new Map<number, string>();
+  days.forEach((d, i) => {
+    if (d.aqi === null) return;
+    const barH = Math.max((Math.min(d.aqi, top) / top) * h, 1.5);
+    const x = i * slot + 0.4;
+    const barW = Math.max(slot - 0.8, 1);
+    const level = aqiBand(d.aqi).level;
+    byLevel.set(level, `${byLevel.get(level) ?? ""}M${x.toFixed(2)} ${(h - barH).toFixed(2)}h${barW.toFixed(2)}v${barH.toFixed(2)}h${(-barW).toFixed(2)}z`);
+  });
   return (
     <svg className="sparkline" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
-      {days.map((d, i) =>
-        d.aqi === null ? null : (
-          <rect
-            key={d.day}
-            className={`aqi-fill-${aqiBand(d.aqi).level}`}
-            x={i * slot + 0.4}
-            y={h - Math.max((Math.min(d.aqi, top) / top) * h, 1.5)}
-            width={Math.max(slot - 0.8, 1)}
-            height={Math.max((Math.min(d.aqi, top) / top) * h, 1.5)}
-          />
-        ),
-      )}
+      {[...byLevel].map(([level, d]) => (
+        <path key={level} className={`aqi-fill-${level}`} d={d} />
+      ))}
     </svg>
   );
 }

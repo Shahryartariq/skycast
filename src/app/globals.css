@@ -243,6 +243,12 @@ main:focus {
   text-decoration-color: rgb(255 255 255 / 40%);
 }
 
+/* A quiet divider between the site-wide pages and the provinces. */
+.regions-split {
+  padding-right: 20px;
+  border-right: 1px solid rgb(255 255 255 / 30%);
+}
+
 .regions a[aria-current="page"] {
   font-weight: 650;
   text-decoration-color: #fff;
@@ -1700,6 +1706,11 @@ a.icon-button {
     display: none;
   }
 
+  /* The row scrolls: fade its end so that's visible. */
+  .regions ul {
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  }
+
   .section {
     margin-top: 64px;
     padding: 0 16px;
@@ -2187,6 +2198,19 @@ a.icon-button {
 /* A quieter street map, so the weather on top stands out. */
 .map-base {
   filter: saturate(0.45) brightness(1.04);
+}
+
+.map-frame {
+  position: relative;
+}
+
+.map-noscript {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
 }
 
 /* Clouds are white on a white map: grey them so they show. */

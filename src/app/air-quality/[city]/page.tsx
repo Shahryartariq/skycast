@@ -5,7 +5,7 @@ import { connection } from "next/server";
 
 import { DailyBars, DailyTable, HourlyLine, shortDate } from "@/components/AirCharts";
 import { Breadcrumbs, Shell } from "@/components/Shell";
-import { loadAirHistory, loadCityHours } from "@/lib/air-data";
+import { loadCityAirHistory } from "@/lib/air-data";
 import { fillDays, pakistanToday, summariseHistory } from "@/lib/air-history";
 import { cityBySlug, cityPath, type City } from "@/lib/cities";
 import { aqiBand } from "@/lib/format";
@@ -22,20 +22,26 @@ async function cityFrom(params: Promise<{ city: string }>): Promise<City> {
 export async function generateMetadata({ params }: PageProps<"/air-quality/[city]">): Promise<Metadata> {
   const city = cityBySlug((await params).city);
   if (!city) return {};
+  const history = await loadCityAirHistory(city.slug); // Cached: shared with the page.
   return pageMeta({
     title: `${city.name} AQI History: Air Quality for the Last 30 Days · ${SITE_NAME}`,
-    description: `Daily and hourly air quality in ${city.name} over the last 30 days: US AQI from PM2.5, the worst and cleanest days, and how many were unhealthy. Updated every hour.`,
+    description: `Daily and hourly air quality in ${city.name} over the last 30 days: US AQI from PM2.5, the worst and cleanest days, and how many were unhealthy.`,
     path: airHistoryPath(city),
     siteImage: true,
+    // A page without its charts has nothing for search engines.
+    noindex: history.kind !== "ok",
   });
 }
 
 export default async function AirHistoryPage({ params }: PageProps<"/air-quality/[city]">) {
   await connection(); // Per request, for the CSP nonce; the data itself is cached for an hour.
   const city = await cityFrom(params);
-  const [history, hours, nation, air] = await Promise.all([loadAirHistory(), loadCityHours(city.slug), loadNation(), loadNationAir()]);
-  const days = history.kind === "ok" ? fillDays(history.byCity[city.slug] ?? [], pakistanToday()) : [];
-  const summary = summariseHistory(days);
+  const [history, nation, air] = await Promise.all([loadCityAirHistory(city.slug), loadNation(), loadNationAir()]);
+  const days = history.kind === "ok" ? fillDays(history.days, pakistanToday()) : [];
+  const hours = history.kind === "ok" ? history.hours : [];
+  // Today is still filling up (and mornings are the smoggiest hours), so the averages, records and
+  // counts use complete days only; the chart still shows today.
+  const summary = summariseHistory(days.slice(0, -1));
   const now = air.find((entry) => entry.city.slug === city.slug);
   const description = `Air quality in ${city.name} over the last 30 days.`;
 
@@ -92,17 +98,15 @@ export default async function AirHistoryPage({ params }: PageProps<"/air-quality
           <section className="section" aria-labelledby="none-title">
             <h2 id="none-title">History isn&apos;t available right now</h2>
             <p className="prose">
-              {history.kind === "no-database"
-                ? "This copy of Skycast isn't saving air quality readings."
-                : "The history couldn't be loaded. Please try again in a few minutes."}{" "}
-              <Link prefetch={false} href="/air-quality">See air quality in every city right now</Link>.
+              The history couldn&apos;t be loaded. Please try again in a few minutes, or{" "}
+              <Link prefetch={false} href="/air-quality">see air quality in every city right now</Link>.
             </p>
           </section>
-        ) : summary.daysWithData === 0 ? (
+        ) : days.every((d) => d.aqi === null) ? (
           <section className="section" aria-labelledby="none-title">
             <h2 id="none-title">Collecting readings</h2>
             <p className="prose">
-              Skycast saves {city.name}&apos;s air quality every hour. The chart appears once there&apos;s a day of readings.
+              There aren&apos;t enough readings for {city.name} yet. The chart appears once there&apos;s a day of them.
             </p>
           </section>
         ) : (
@@ -131,11 +135,13 @@ export default async function AirHistoryPage({ params }: PageProps<"/air-quality
         <section className="section" aria-labelledby="about-title">
           <h2 id="about-title">About these numbers</h2>
           <p className="prose">
-            Skycast saves an estimate of PM2.5, the fine particles in smog, for every city once an hour, from OpenWeather&apos;s
-            air quality model. Each day&apos;s average is converted to the US AQI, which officially uses a 24-hour average.
-            Days with fewer than six hours of readings are left out. These are model estimates, not readings from local
-            monitors.
-            {history.kind === "ok" && history.sample && " This deployment is showing sample data."}
+            {history.kind === "ok" && history.source === "database"
+              ? "Skycast saves an estimate of PM2.5, the fine particles in smog, for every city each hour, from OpenWeather's air quality model."
+              : "These are hourly estimates of PM2.5, the fine particles in smog, from OpenWeather's air quality model and its history."}{" "}
+            Each day&apos;s average is converted to the US AQI, which officially uses a 24-hour average. Days with fewer than
+            six hours of readings are left out. These are model estimates, not readings from local monitors, and in mountain
+            valleys they can run high, because the model blends a valley with the plains around it.
+            {history.kind === "ok" && history.source === "sample" && " This deployment is showing sample data."}
           </p>
           <p className="section-more">
             <Link prefetch={false} href="/air-quality">Air quality in every city</Link> ·{" "}
