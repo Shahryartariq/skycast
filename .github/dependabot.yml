@@ -22,3 +22,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      # One PR for all actions: codeql-action's init and analyze must move together, and two
+      # separate PRs each fail CodeQL with mismatched versions.
+      actions:
+        patterns: ["*"]

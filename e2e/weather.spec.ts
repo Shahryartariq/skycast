@@ -398,6 +398,14 @@ test.describe("weather", () => {
     }
   });
 
+  test("the site-wide pages are on screen in the header, even on a phone", async ({ page }) => {
+    await page.goto("/weather/lahore");
+    const regions = page.getByRole("navigation", { name: "Regions of Pakistan" });
+    for (const name of ["Air quality", "Compare"]) {
+      await expect(regions.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test("a skip link jumps to the forecast", async ({ page, isMobile }) => {
     test.skip(isMobile, "Keyboard navigation is a desktop concern");
     await page.goto("/");
@@ -806,6 +814,10 @@ test.describe("SEO", () => {
     // Home, air quality, compare, my location, about, 6 provinces, 50 cities with a weather and an air history
     // page each, and 16 popular pairs.
     expect(sitemap.match(/<loc>/g)?.length).toBe(127);
+
+    // Browsers and crawlers ask for /favicon.ico whatever the page declares.
+    const favicon = await request.get("/favicon.ico");
+    expect(favicon.status()).toBe(200);
 
     const robots = await (await request.get("/robots.txt")).text();
     expect(robots).toContain("Disallow: /api/");

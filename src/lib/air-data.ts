@@ -2,10 +2,10 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
-import { dailyAverages, pakistanToday, recentHours, type DayAverage, type HourValue } from "./air-history";
-import { CITIES } from "./cities";
+import { averageByDay, dailyAverages, pakistanToday, recentHours, type DayAverage, type HourValue } from "./air-history";
+import { CITIES, cityBySlug } from "./cities";
 import { db, hasDatabase } from "./db";
-import { usingSampleData } from "./openweather";
+import { getAirHistory, usingSampleData } from "./openweather";
 
 /** The collector clears this after each run, so pages show a new hour as soon as it's saved. */
 export const AIR_HISTORY_TAG = "air-history";
@@ -84,5 +84,57 @@ export async function loadCityHours(slug: string): Promise<HourValue[]> {
     return await cachedHours(slug);
   } catch {
     return [];
+  }
+}
+
+/* ---- One city's history, from wherever it's available ---- */
+
+export type CityAirHistory =
+  | {
+      kind: "ok";
+      days: DayAverage[];
+      hours: HourValue[];
+      /** Saved hourly by Skycast, fetched from OpenWeather's history, or made up for local work. */
+      source: "database" | "openweather" | "sample";
+    }
+  | { kind: "unavailable" };
+
+/** The last 31 days of hourly air straight from OpenWeather, cached for an hour per city. */
+const cachedOpenWeatherHistory = unstable_cache(
+  async (slug: string) => {
+    const city = cityBySlug(slug);
+    if (!city) return { days: [], hours: [] };
+    const end = Math.floor(Date.now() / 1000);
+    const samples = (await getAirHistory(city, end - 31 * 86_400, end)).filter((s) => Number.isFinite(s.pm25) && s.pm25 >= 0);
+    return {
+      days: averageByDay(samples),
+      hours: samples.slice(-168).map(({ time, pm25 }) => ({ time, pm25 })),
+    };
+  },
+  ["air-openweather-history-v1"],
+  { revalidate: 3600, tags: [AIR_HISTORY_TAG] },
+);
+
+/**
+ * A city's last 30 days for its history page. Skycast's own hourly readings when the database
+ * has them; otherwise the same numbers from OpenWeather's history API, so the page works before
+ * the database is set up or while it's still filling.
+ */
+export async function loadCityAirHistory(slug: string): Promise<CityAirHistory> {
+  if (hasDatabase()) {
+    try {
+      const days = (await cachedHistory())[slug] ?? [];
+      if (days.length > 0) return { kind: "ok", days, hours: await loadCityHours(slug), source: "database" };
+    } catch (error) {
+      if (!isMissingTable(error)) console.error("Air history unavailable:", error instanceof Error ? error.message : error);
+    }
+  }
+  if (usingSampleData()) return { kind: "ok", days: sampleDays(slug), hours: sampleHours(slug), source: "sample" };
+  try {
+    const { days, hours } = await cachedOpenWeatherHistory(slug);
+    return days.length > 0 ? { kind: "ok", days, hours, source: "openweather" } : { kind: "unavailable" };
+  } catch (error) {
+    console.error("OpenWeather air history unavailable:", error instanceof Error ? error.message : error);
+    return { kind: "unavailable" };
   }
 }

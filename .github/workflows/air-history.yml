@@ -39,5 +39,11 @@ jobs:
             -X POST -H "Authorization: Bearer $TOKEN" "$SITE/api/cron/air")
           jq . result.json || cat result.json
           echo "### Air quality collection: HTTP $status" >> "$GITHUB_STEP_SUMMARY"
+          # Not set up yet is a known state, not a failure: say so and pass, so real failures stand out.
+          if [ "$status" = 503 ] && [ "$(jq -r .error result.json 2>/dev/null)" = "No database is configured." ]; then
+            echo "::warning title=No database::Skycast has no DATABASE_URL, so nothing was saved. History pages use OpenWeather's history meanwhile."
+            echo "Skipped: no database is configured yet." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           jq -r '"Saved \(.saved) readings for \(.cities) cities. Backfilled: \(.backfilled | length). Failed: \(.failed | join(", "))."' result.json >> "$GITHUB_STEP_SUMMARY" || true
           test "$status" = 200

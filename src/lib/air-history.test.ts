@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MIN_HOURS, fillDays, hourOf, pakistanToday, summariseHistory } from "./air-history";
+import { MIN_HOURS, averageByDay, fillDays, hourOf, pakistanToday, summariseHistory } from "./air-history";
 
 describe("air history", () => {
   it("rounds readings down to the hour", () => {
@@ -56,5 +56,25 @@ describe("air history", () => {
       unhealthyDays: 2,
     });
     expect(summariseHistory([{ day: "2026-11-01", aqi: null }]).average).toBeNull();
+  });
+});
+
+describe("daily averages from hourly samples", () => {
+  const at = (iso: string) => Date.parse(iso) / 1000;
+
+  it("groups by the date in Pakistan and counts each hour once", () => {
+    expect(
+      averageByDay([
+        { time: at("2026-11-24T18:00:00Z"), pm25: 10 }, // 23:00 on the 24th in Pakistan
+        { time: at("2026-11-24T18:30:00Z"), pm25: 99 }, // the same hour again: ignored
+        { time: at("2026-11-24T17:00:00Z"), pm25: 30 },
+        { time: at("2026-11-24T19:00:00Z"), pm25: 200 }, // midnight: the 25th
+        { time: at("2026-11-24T20:00:00Z"), pm25: -1 }, // impossible: ignored
+      ]),
+    ).toEqual([
+      { day: "2026-11-24", pm25: 20, hours: 2 },
+      { day: "2026-11-25", pm25: 200, hours: 1 },
+    ]);
+    expect(averageByDay([])).toEqual([]);
   });
 });
