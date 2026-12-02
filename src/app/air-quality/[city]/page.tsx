@@ -39,7 +39,9 @@ export default async function AirHistoryPage({ params }: PageProps<"/air-quality
   const [history, nation, air] = await Promise.all([loadCityAirHistory(city.slug), loadNation(), loadNationAir()]);
   const days = history.kind === "ok" ? fillDays(history.days, pakistanToday()) : [];
   const hours = history.kind === "ok" ? history.hours : [];
-  const summary = summariseHistory(days);
+  // Today is still filling up (and mornings are the smoggiest hours), so the averages, records and
+  // counts use complete days only; the chart still shows today.
+  const summary = summariseHistory(days.slice(0, -1));
   const now = air.find((entry) => entry.city.slug === city.slug);
   const description = `Air quality in ${city.name} over the last 30 days.`;
 
@@ -100,7 +102,7 @@ export default async function AirHistoryPage({ params }: PageProps<"/air-quality
               <Link prefetch={false} href="/air-quality">see air quality in every city right now</Link>.
             </p>
           </section>
-        ) : summary.daysWithData === 0 ? (
+        ) : days.every((d) => d.aqi === null) ? (
           <section className="section" aria-labelledby="none-title">
             <h2 id="none-title">Collecting readings</h2>
             <p className="prose">
