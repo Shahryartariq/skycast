@@ -69,6 +69,9 @@ export function RainMap({ lat, lon, name }: { lat: number; lon: number; name: st
       </div>
 
       <div className="map-frame" ref={frame}>
+        <noscript>
+          <p className="map-noscript">The map needs JavaScript.</p>
+        </noscript>
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="xMidYMid slice"

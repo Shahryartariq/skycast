@@ -130,6 +130,8 @@ scripts/build-climate.ts ──▶ Open-Meteo ──▶ src/lib/data/climate.jso
 
 **Missed hours fill themselves in.** Scheduled workflows can run late or be skipped. Each run checks every city's newest saved hour: up to date means one current reading, and a gap (including the very first run) means one call to OpenWeather's history API from the last saved hour to now. So the first run fills a whole month, and a missed run heals on the next one, always with one request per city. Readings are upserted by city and hour, so running twice does no harm, and rows older than 120 days are deleted.
 
+**History works before the database does.** A city's page uses Skycast's own saved readings when the database has them, and otherwise asks OpenWeather's history API for the same 30 days (cached for an hour per city). So the pages are complete on a fresh deployment, while the database is empty, or if it's never set up; the database adds the ranking's sparklines and a record that doesn't depend on OpenWeather keeping history. The collector workflow passes with a warning when no database is configured, so a red run always means something broke.
+
 **Daily averages, not snapshots.** The official AQI uses a 24-hour average, so the history page averages each day's hourly PM2.5 in Pakistan time before converting it. Days with fewer than six hours of readings are shown as gaps, not guesses. Pages read the database through a one-hour cache that the collector clears after each run.
 
 ## Security and accessibility

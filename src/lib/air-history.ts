@@ -116,6 +116,30 @@ export async function recentHours(sql: Sql, city: string, hours = 168): Promise<
 
 /* ---- Turning the numbers into what the page says ---- */
 
+/** The local date in Pakistan (UTC+5, no daylight saving) of a Unix time. */
+const pakistanDay = (unixSeconds: number) => new Date((unixSeconds + 5 * 3600) * 1000).toISOString().slice(0, 10);
+
+/**
+ * Daily average PM2.5 in Pakistan time from hourly samples: the same numbers `dailyAverages`
+ * gets from the database, for when they come straight from OpenWeather instead.
+ */
+export function averageByDay(samples: { time: number; pm25: number }[]): DayAverage[] {
+  const days = new Map<string, { sum: number; hours: Set<number> }>();
+  for (const { time, pm25 } of samples) {
+    if (!Number.isFinite(pm25) || pm25 < 0) continue;
+    const day = pakistanDay(time);
+    const entry = days.get(day) ?? { sum: 0, hours: new Set<number>() };
+    const hour = Math.floor(time / 3600);
+    if (entry.hours.has(hour)) continue; // The same hour twice counts once.
+    entry.hours.add(hour);
+    entry.sum += pm25;
+    days.set(day, entry);
+  }
+  return [...days]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, { sum, hours }]) => ({ day, pm25: sum / hours.size, hours: hours.size }));
+}
+
 /** A day needs this many hours of readings before its average is shown. */
 export const MIN_HOURS = 6;
 

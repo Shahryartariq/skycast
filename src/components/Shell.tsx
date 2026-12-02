@@ -66,7 +66,18 @@ export function Shell({
         <ThemeSwitch />
       </header>
       <nav className="regions" aria-label="Regions of Pakistan">
+        {/* The two site-wide pages first, so they're never the ones scrolled off a phone screen. */}
         <ul>
+          <li>
+            <Link prefetch={false} href="/air-quality" aria-current={region === "air-quality" ? "page" : undefined}>
+              Air quality
+            </Link>
+          </li>
+          <li className="regions-split">
+            <Link prefetch={false} href={`/compare${suffix}`} aria-current={region === "compare" ? "page" : undefined}>
+              Compare
+            </Link>
+          </li>
           {PROVINCES.map((province) => (
             <li key={province.slug}>
               <Link
@@ -78,16 +89,6 @@ export function Shell({
               </Link>
             </li>
           ))}
-          <li>
-            <Link prefetch={false} href="/air-quality" aria-current={region === "air-quality" ? "page" : undefined}>
-              Air quality
-            </Link>
-          </li>
-          <li>
-            <Link prefetch={false} href={`/compare${suffix}`} aria-current={region === "compare" ? "page" : undefined}>
-              Compare
-            </Link>
-          </li>
         </ul>
       </nav>
 
