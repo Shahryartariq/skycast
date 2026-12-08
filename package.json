@@ -19,7 +19,7 @@
     "@next/third-parties": "^16.5.0",
     "jose": "^6.3.0",
     "next": "16.5.0",
-    "postgres": "^4.1.1",
+    "postgres": "^4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
