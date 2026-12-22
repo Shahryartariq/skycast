@@ -461,3 +461,18 @@ describe("compare", () => {
     expect(warmer(-2)).toBe("cooler");
   });
 });
+
+describe("search result text", async () => {
+  const { brandTitle, fitDescription } = await import("./seo");
+
+  it("adds the brand only when the title still fits", () => {
+    expect(brandTitle("Lahore Weather Today")).toBe("Lahore Weather Today · Skycast");
+    const long = "Dera Ismail Khan Weather Today: Hourly & 5-Day Forecast";
+    expect(brandTitle(long)).toBe(long);
+  });
+
+  it("picks the fullest description that fits, or the last one", () => {
+    expect(fitDescription("a".repeat(161), "short", "shorter")).toBe("short");
+    expect(fitDescription("a".repeat(161), "b".repeat(170))).toBe("b".repeat(170));
+  });
+});

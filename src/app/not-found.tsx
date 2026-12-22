@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Shell } from "@/components/Shell";
 import { MAJOR, cityBySlug, cityPath } from "@/lib/cities";
+import { brandTitle } from "@/lib/seo";
+
+export const metadata: Metadata = { title: { absolute: brandTitle("Page not found") } };
 
 /** Unknown addresses get the full header, so the search box is right there. */
 export default function NotFound() {

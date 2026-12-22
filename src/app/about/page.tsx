@@ -20,7 +20,7 @@ export default async function AboutPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(simplePageSchema(PATH, "About Skycast", DESCRIPTION)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(simplePageSchema(PATH, "About Skycast", DESCRIPTION, "AboutPage")) }}
       />
       <Shell sky="clear">
         <div className="sky sky-flush">

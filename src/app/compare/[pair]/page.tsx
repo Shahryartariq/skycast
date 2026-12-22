@@ -7,8 +7,8 @@ import { parsePair } from "@/lib/compare";
 import { skyFor } from "@/lib/conditions";
 import { loadPlace, type Outcome } from "@/lib/load";
 import { parseUnits } from "@/lib/query";
-import { compareSchema, compareTrail, pageMeta } from "@/lib/seo";
-import { SITE_NAME, jsonLd } from "@/lib/site";
+import { brandTitle, compareSchema, compareTrail, fitDescription, pageMeta } from "@/lib/seo";
+import { jsonLd } from "@/lib/site";
 
 const snapshotOf = (outcome: Outcome) => (outcome.kind === "ok" ? outcome.snapshot : null);
 
@@ -36,11 +36,14 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/com
   const units = parseUnits(await searchParams);
   const summary = compareSummary(a, b, "metric");
   return pageMeta({
-    title: `${a.city.name} vs ${b.city.name} Weather Today: Side by Side · ${SITE_NAME}`,
-    description: `${summary ? `${summary} ` : ""}Temperature, rain chance, air quality, 5-day forecast and monthly averages for ${a.city.name} and ${b.city.name}.`,
+    title: brandTitle(`${a.city.name} vs ${b.city.name} Weather Today: Side by Side`),
+    description: fitDescription(
+      `${summary ? `${summary} ` : ""}Temperature, rain chance, air quality, 5-day forecast and monthly averages for ${a.city.name} and ${b.city.name}.`,
+      `${summary ? `${summary} ` : ""}Rain chance, air quality, 5-day forecast and monthly averages, side by side.`,
+      `${a.city.name} and ${b.city.name} side by side: temperature, rain chance, air quality, 5-day forecast and monthly averages.`,
+    ),
     path: `/compare/${pair}`,
     noindex: units === "imperial" || (!a.snapshot && !b.snapshot),
-    siteImage: true,
   });
 }
 

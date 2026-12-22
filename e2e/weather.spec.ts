@@ -704,14 +704,14 @@ test.describe("accessibility", () => {
 test.describe("SEO", () => {
   test("home page targets Pakistan weather", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("Pakistan Weather Today: Live Forecast for 50 Cities · Skycast");
+    await expect(page).toHaveTitle("Pakistan Weather Today: Forecast for 50 Cities · Skycast");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Live Pakistan weather/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://getskycast.vercel.app");
     await expect(page.locator("html")).toHaveAttribute("lang", "en-PK");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_PK");
     const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
-    expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "WebApplication"]);
+    expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "WebApplication", "SoftwareSourceCode"]);
   });
 
   test("every kind of page has its own title, canonical URL and social card", async ({ page }) => {
@@ -739,6 +739,31 @@ test.describe("SEO", () => {
     }
     await page.goto("/weather/lahore");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/weather\/lahore\/opengraph-image/);
+    for (const path of ["/air-quality/lahore", "/compare/lahore-vs-islamabad"]) {
+      await page.goto(path);
+      await expect(page.locator('meta[property="og:image"]'), path).toHaveAttribute("content", new RegExp(`${path}/opengraph-image`));
+    }
+  });
+
+  test("titles and descriptions fit in search results", async ({ request }) => {
+    const attribute = (html: string, pattern: RegExp) => pattern.exec(html)?.[1].replace(/&amp;/g, "&").replace(/&#x27;/g, "'") ?? "";
+    for (const path of ["/", "/my-location", "/air-quality", "/pakistan/khyber-pakhtunkhwa", "/weather/dera-ismail-khan", "/air-quality/dera-ismail-khan", "/compare/islamabad-vs-rawalpindi"]) {
+      const html = await (await request.get(path)).text();
+      const title = attribute(html, /<title>([^<]+)/);
+      const description = attribute(html, /<meta name="description" content="([^"]+)/);
+      expect(title.length, `${path}: ${title}`).toBeGreaterThan(20);
+      expect(title.length, `${path}: ${title}`).toBeLessThanOrEqual(60);
+      expect(description.length, `${path}: ${description}`).toBeGreaterThan(80);
+      expect(description.length, `${path}: ${description}`).toBeLessThanOrEqual(160);
+    }
+  });
+
+  test("the air quality ranking is a list in structured data, in the order on screen", async ({ page }) => {
+    await page.goto("/air-quality");
+    const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+    const list = data["@graph"].find((item: { "@type": string }) => item["@type"] === "ItemList");
+    expect(list.itemListElement).toHaveLength(50);
+    expect(list.itemListElement[0].name).toBe(await page.locator(".aqi-table tbody tr td a").first().textContent());
   });
 
   test("addresses with capitals go to the real page", async ({ request }) => {
@@ -798,6 +823,7 @@ test.describe("SEO", () => {
   });
 
   test("unknown cities return a real 404", async ({ request }) => {
+    expect(await (await request.get("/no-such-page")).text()).toContain("<title>Page not found · Skycast</title>");
     expect((await request.get("/weather/atlantis")).status()).toBe(404);
     expect((await request.get("/pakistan/atlantis")).status()).toBe(404);
     expect((await request.get("/no-such-page")).status()).toBe(404);
@@ -814,6 +840,7 @@ test.describe("SEO", () => {
     // Home, air quality, compare, my location, about, 6 provinces, 50 cities with a weather and an air history
     // page each, and 16 popular pairs.
     expect(sitemap.match(/<loc>/g)?.length).toBe(127);
+    expect(sitemap).not.toContain("<lastmod>");
 
     // Browsers and crawlers ask for /favicon.ico whatever the page declares.
     const favicon = await request.get("/favicon.ico");
@@ -832,6 +859,10 @@ test.describe("SEO", () => {
       "/weather/skardu/opengraph-image/card",
       "/pakistan/sindh/opengraph-image/card",
       "/air-quality/opengraph-image",
+      "/air-quality/skardu/opengraph-image/card",
+      "/compare/lahore-vs-islamabad/opengraph-image/card",
+      // Not a popular pair, so drawn on request.
+      "/compare/lahore-vs-quetta/opengraph-image/card",
       "/apple-icon",
       "/pwa-icon/192",
       "/pwa-icon/512",

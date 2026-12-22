@@ -3,15 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { DailyBars, DailyTable, HourlyLine, shortDate } from "@/components/AirCharts";
+import { AirHistoryLinks, DailyBars, DailyTable, HourlyLine, shortDate } from "@/components/AirCharts";
 import { Breadcrumbs, Shell } from "@/components/Shell";
 import { loadCityAirHistory } from "@/lib/air-data";
 import { fillDays, pakistanToday, summariseHistory } from "@/lib/air-history";
-import { cityBySlug, cityPath, type City } from "@/lib/cities";
+import { cityBySlug, cityPath, nearbyCities, type City } from "@/lib/cities";
 import { aqiBand } from "@/lib/format";
 import { loadNation, loadNationAir, nationSky } from "@/lib/load";
-import { airHistoryPath, airHistorySchema, airHistoryTrail, pageMeta } from "@/lib/seo";
-import { SITE_NAME, jsonLd } from "@/lib/site";
+import { airHistoryPath, airHistorySchema, airHistoryTrail, brandTitle, pageMeta } from "@/lib/seo";
+import { jsonLd } from "@/lib/site";
 
 async function cityFrom(params: Promise<{ city: string }>): Promise<City> {
   const city = cityBySlug((await params).city);
@@ -24,10 +24,9 @@ export async function generateMetadata({ params }: PageProps<"/air-quality/[city
   if (!city) return {};
   const history = await loadCityAirHistory(city.slug); // Cached: shared with the page.
   return pageMeta({
-    title: `${city.name} AQI History: Air Quality for the Last 30 Days · ${SITE_NAME}`,
+    title: brandTitle(`${city.name} AQI History: Air Quality, Last 30 Days`),
     description: `Daily and hourly air quality in ${city.name} over the last 30 days: US AQI from PM2.5, the worst and cleanest days, and how many were unhealthy.`,
     path: airHistoryPath(city),
-    siteImage: true,
     // A page without its charts has nothing for search engines.
     noindex: history.kind !== "ok",
   });
@@ -147,6 +146,7 @@ export default async function AirHistoryPage({ params }: PageProps<"/air-quality
             <Link prefetch={false} href="/air-quality">Air quality in every city</Link> ·{" "}
             <Link prefetch={false} href={cityPath(city)}>{city.name} weather</Link>
           </p>
+          <AirHistoryLinks lead={`Air quality history near ${city.name}:`} cities={nearbyCities(city, 4)} />
         </section>
       </Shell>
     </>

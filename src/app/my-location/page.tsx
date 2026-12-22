@@ -8,14 +8,13 @@ import { WeatherPage } from "@/components/WeatherPage";
 import { YourConnection } from "@/components/YourConnection";
 import { loadVisitor } from "@/lib/load";
 import { parseUnits } from "@/lib/query";
-import { pageMeta } from "@/lib/seo";
-import { SITE_NAME } from "@/lib/site";
+import { brandTitle, pageMeta } from "@/lib/seo";
 import { isLocated, readVisitor } from "@/lib/visitor";
 
 const PATH = "/my-location";
 
 export const metadata: Metadata = pageMeta({
-  title: `Weather at My Location: Check Your IP and Local Forecast · ${SITE_NAME}`,
+  title: brandTitle("Weather at My Location: IP and Local Forecast"),
   description:
     "The weather where you are, without typing a city. Shows your IP address, your approximate location and its live forecast and air quality.",
   path: PATH,

@@ -5,6 +5,21 @@ import { AUTHOR, SITE_DESCRIPTION, SITE_NAME, SOURCE_URL, siteUrl } from "./site
 
 const DEFAULT_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME}: Pakistan weather` };
 
+/** Search results cut titles at about 60 characters and descriptions at about 160. */
+const TITLE_LIMIT = 60;
+const DESCRIPTION_LIMIT = 160;
+
+/** Adds the brand when it fits. The page's own words matter more, so a long city name keeps them instead. */
+export function brandTitle(title: string): string {
+  const branded = `${title} · ${SITE_NAME}`;
+  return branded.length <= TITLE_LIMIT ? branded : title;
+}
+
+/** The first description short enough to show whole, fullest first. */
+export function fitDescription(...options: string[]): string {
+  return options.find((option) => option.length <= DESCRIPTION_LIMIT) ?? options[options.length - 1];
+}
+
 /**
  * Everything a page needs for search and sharing, set together. Next.js replaces `openGraph`
  * and `twitter` as whole objects, so setting only part of them would lose the rest.
@@ -69,6 +84,17 @@ export function provinceTrail(province: Province) {
   ];
 }
 
+/** Who makes Skycast: one entity, defined once per page and pointed at by its @id. */
+const author = () => ({
+  "@type": "Person",
+  "@id": `${absolute("/about")}#author`,
+  name: AUTHOR.name,
+  url: absolute("/about"),
+  sameAs: [AUTHOR.url],
+});
+
+const authorRef = () => ({ "@id": author()["@id"] });
+
 const website = () => ({
   "@type": "WebSite",
   "@id": `${absolute("/")}#website`,
@@ -76,11 +102,12 @@ const website = () => ({
   url: absolute("/"),
   description: SITE_DESCRIPTION,
   inLanguage: "en-PK",
-  publisher: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+  publisher: author(),
 });
 
-const webPage = (path: string, name: string, description: string, about: object) => ({
-  "@type": "WebPage",
+const webPage = (path: string, name: string, description: string, about: object, type = "WebPage") => ({
+  "@type": type,
+  "@id": `${absolute(path)}#webpage`,
   name,
   description,
   url: absolute(path),
@@ -109,29 +136,38 @@ export function homeSchema() {
         operatingSystem: "Any",
         browserRequirements: "Requires a modern web browser",
         offers: { "@type": "Offer", price: "0", priceCurrency: "PKR" },
-        author: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+        author: authorRef(),
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        name: `${SITE_NAME} source code`,
         codeRepository: SOURCE_URL,
-        areaServed: PAKISTAN,
+        programmingLanguage: "TypeScript",
+        author: authorRef(),
       },
     ],
   };
 }
 
-export function citySchema(city: City, description: string) {
+/** `updated` is when the readings on the page were taken, in Unix seconds: the time shown under the city's name. */
+export function citySchema(city: City, description: string, updated?: number) {
   const province = city.province && provinceBySlug(city.province);
   return {
     "@context": "https://schema.org",
     "@graph": [
       website(),
-      webPage(cityPath(city), `${city.name} weather`, description, {
-        "@type": "City",
-        name: city.name,
-        alternateName: city.nameUr,
-        geo: { "@type": "GeoCoordinates", latitude: city.lat, longitude: city.lon },
-        containedInPlace: province
-          ? { "@type": "AdministrativeArea", name: province.name, containedInPlace: PAKISTAN }
-          : PAKISTAN,
-      }),
+      {
+        ...webPage(cityPath(city), `${city.name} weather`, description, {
+          "@type": "City",
+          name: city.name,
+          alternateName: city.nameUr,
+          geo: { "@type": "GeoCoordinates", latitude: city.lat, longitude: city.lon },
+          containedInPlace: province
+            ? { "@type": "AdministrativeArea", name: province.name, containedInPlace: PAKISTAN }
+            : PAKISTAN,
+        }),
+        ...(updated !== undefined && { dateModified: new Date(updated * 1000).toISOString() }),
+      },
       breadcrumbs(cityTrail(city)),
     ],
   };
@@ -153,16 +189,39 @@ export function provinceSchema(province: Province, description: string) {
   };
 }
 
-export function simplePageSchema(path: string, name: string, description: string) {
+export function simplePageSchema(path: string, name: string, description: string, type?: "AboutPage") {
   return {
     "@context": "https://schema.org",
     "@graph": [
       website(),
-      webPage(path, name, description, PAKISTAN),
+      webPage(path, name, description, type === "AboutPage" ? { "@id": `${absolute("/")}#website` } : PAKISTAN, type),
       breadcrumbs([
         { name: "Pakistan", path: "/" },
         { name, path },
       ]),
+    ],
+  };
+}
+
+/** The air quality ranking, as the ordered list it is on screen: worst air first. */
+export function airRankingSchema(name: string, description: string, ranked: City[]) {
+  const page = simplePageSchema("/air-quality", name, description);
+  if (ranked.length === 0) return page;
+  return {
+    ...page,
+    "@graph": [
+      ...page["@graph"],
+      {
+        "@type": "ItemList",
+        name: "Pakistani cities ranked by air quality, worst first",
+        numberOfItems: ranked.length,
+        itemListElement: ranked.map((city, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: city.name,
+          url: absolute(cityPath(city)),
+        })),
+      },
     ],
   };
 }
