@@ -746,7 +746,7 @@ test.describe("SEO", () => {
   });
 
   test("titles and descriptions fit in search results", async ({ request }) => {
-    const attribute = (html: string, pattern: RegExp) => pattern.exec(html)?.[1].replace(/&amp;/g, "&").replace(/&#x27;/g, "'") ?? "";
+    const attribute = (html: string, pattern: RegExp) => pattern.exec(html)?.[1].replace(/&#x27;/g, "'").replace(/&amp;/g, "&") ?? "";
     for (const path of ["/", "/my-location", "/air-quality", "/pakistan/khyber-pakhtunkhwa", "/weather/dera-ismail-khan", "/air-quality/dera-ismail-khan", "/compare/islamabad-vs-rawalpindi"]) {
       const html = await (await request.get(path)).text();
       const title = attribute(html, /<title>([^<]+)/);
