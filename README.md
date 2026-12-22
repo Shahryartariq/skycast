@@ -119,9 +119,10 @@ scripts/build-climate.ts ──▶ Open-Meteo ──▶ src/lib/data/climate.jso
 - Titles and descriptions built around what people search for, with live conditions and the Urdu phrase in each city's description.
 - Real written content on every city page, to avoid thin, templated pages.
 - A clear hierarchy: home → province → city, with visible breadcrumbs, and links to nearby cities based on real distance. Every city is one click from the home page.
-- Structured data: `WebSite`, `WebApplication`, `WebPage` with `City` and `GeoCoordinates`, and `BreadcrumbList`.
-- `sitemap.xml` lists all 60 indexable pages. Search lookups, the °F view and preview deployments stay out of the index.
-- Open Graph and Twitter cards with a generated image for every city and province.
+- Structured data: `WebSite`, `WebApplication`, `SoftwareSourceCode`, `WebPage` with `City` and `GeoCoordinates`, `BreadcrumbList`, and an `ItemList` for the air quality ranking. The author is one `Person`, referenced by `@id`.
+- Titles stay within about 60 characters and descriptions within about 160, so search results show them whole. The brand is left off when a long city name needs the room.
+- `sitemap.xml` lists the 127 pages we want found, without dates: the only one we could give is the build's. Search lookups, the °F view and preview deployments stay out of the index.
+- Open Graph and Twitter cards with a generated image for every city, province, city air history and comparison.
 - Unknown addresses return a real `404`, and old URLs redirect.
 
 **Weather effects in CSS, not a canvas.** The background effects are a few dozen empty elements animated with `transform` and `opacity` only, so they run on the compositor and never trigger layout. The per-particle values (position, speed, delay) come from `nth-child` rules in the stylesheet rather than inline styles, because the strict CSP blocks `style` attributes. Rain and snow go by the condition; otherwise the "feels like" temperature picks cold, hot or calm (`src/lib/effects.ts`). The arrival fade starts at 30% opacity, not zero, because fully transparent text doesn't count as painted and would delay Largest Contentful Paint.

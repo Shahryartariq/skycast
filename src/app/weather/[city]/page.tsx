@@ -9,8 +9,8 @@ import { conditionLabel } from "@/lib/conditions";
 import { formatTempUnit } from "@/lib/format";
 import { loadNow, loadPlace, type Outcome } from "@/lib/load";
 import { parseUnits, placeRegion } from "@/lib/query";
-import { cityTrail, citySchema, pageMeta } from "@/lib/seo";
-import { SITE_NAME, jsonLd } from "@/lib/site";
+import { brandTitle, cityTrail, citySchema, fitDescription, pageMeta } from "@/lib/seo";
+import { jsonLd } from "@/lib/site";
 import type { Units } from "@/lib/types";
 
 function describe(city: City, outcome: Outcome, units: Units): string {
@@ -21,7 +21,13 @@ function describe(city: City, outcome: Outcome, units: Units): string {
           outcome.snapshot.current.isDay,
         ).toLowerCase()} in ${city.name} now. `
       : "";
-  return `${now}Hourly and 5-day forecast, rain chance, AQI and monthly climate for ${city.name}, ${placeRegion(city)}. ${city.nameUr} کا موسم`;
+  const about = "Hourly and 5-day forecast, rain chance, AQI and monthly climate";
+  const urdu = `${city.nameUr} کا موسم`;
+  return fitDescription(
+    `${now}${about} for ${city.name}, ${placeRegion(city)}. ${urdu}`,
+    `${now}${about} for ${city.name}. ${urdu}`,
+    `${now}${about}. ${urdu}`,
+  );
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps<"/weather/[city]">): Promise<Metadata> {
@@ -30,7 +36,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/wea
   const units = parseUnits(await searchParams);
   const outcome = await loadPlace(city);
   return pageMeta({
-    title: `${city.name} Weather Today: Hourly & 5-Day Forecast · ${SITE_NAME}`,
+    title: brandTitle(`${city.name} Weather Today: Hourly & 5-Day Forecast`),
     description: describe(city, outcome, units),
     path: cityPath(city),
     // The °F view is the same page, and an error shouldn't replace a good page in the index.
@@ -49,7 +55,9 @@ export default async function CityPage({ params, searchParams }: PageProps<"/wea
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(citySchema(city, describe(city, outcome, "metric"))) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(
+            citySchema(city, describe(city, outcome, "metric"), outcome.kind === "ok" ? outcome.snapshot.observedAt : undefined),
+          ) }}
       />
       <WeatherPage
         outcome={outcome}

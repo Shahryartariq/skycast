@@ -2,22 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 
-import { Sparkline } from "@/components/AirCharts";
+import { AirHistoryLinks, Sparkline } from "@/components/AirCharts";
 import { Breadcrumbs, Shell } from "@/components/Shell";
 import { loadAirHistory } from "@/lib/air-data";
 import { fillDays, pakistanToday } from "@/lib/air-history";
-import { cityPath } from "@/lib/cities";
+import { MAJOR, cityBySlug, cityPath } from "@/lib/cities";
 import { aqiBand } from "@/lib/format";
 import { loadNation, loadNationAir, nationSky } from "@/lib/load";
-import { airHistoryPath, pageMeta, simplePageSchema } from "@/lib/seo";
-import { SITE_NAME, jsonLd } from "@/lib/site";
+import { airHistoryPath, airRankingSchema, brandTitle, pageMeta } from "@/lib/seo";
+import { jsonLd } from "@/lib/site";
 
 const PATH = "/air-quality";
 const DESCRIPTION =
   "Pakistan air quality today: estimated AQI and PM2.5 for 50 cities, ranked from worst to best, with what each level means for your health during smog season.";
 
 export const metadata: Metadata = pageMeta({
-  title: `Pakistan AQI Today: Live Air Quality by City · ${SITE_NAME}`,
+  title: brandTitle("Pakistan AQI Today: Live Air Quality by City"),
   description: DESCRIPTION,
   path: PATH,
 });
@@ -48,7 +48,13 @@ export default async function AirQualityPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(simplePageSchema(PATH, "Pakistan air quality", DESCRIPTION)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(
+            airRankingSchema(
+              "Pakistan air quality",
+              DESCRIPTION,
+              air.map((entry) => entry.city),
+            ),
+          ) }}
       />
       <Shell sky={nationSky(nation)} region="air-quality">
         <div className="sky sky-flush">
@@ -146,6 +152,7 @@ export default async function AirQualityPage() {
             EPA&apos;s 2024 PM2.5 breakpoints. They&apos;re not readings from local monitors, and the official AQI uses a
             24-hour average, so other sites may show different numbers.
           </p>
+          <AirHistoryLinks lead="Last 30 days in" cities={MAJOR.map((slug) => cityBySlug(slug)!)} />
         </section>
 
         <section className="section" aria-labelledby="key-title">

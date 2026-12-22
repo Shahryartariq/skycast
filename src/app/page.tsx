@@ -9,7 +9,7 @@ import { conditionLabel } from "@/lib/conditions";
 import { formatTemp } from "@/lib/format";
 import { loadFromQuery, loadNation, loadNationAir, loadNow, nationSky } from "@/lib/load";
 import { parseLocation, parseUnits, placeLabel } from "@/lib/query";
-import { homeSchema, pageMeta } from "@/lib/seo";
+import { brandTitle, homeSchema, pageMeta } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME, jsonLd } from "@/lib/site";
 
 type Search = Record<string, string | string[] | undefined>;
@@ -21,7 +21,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
   const noindex = Object.keys(params).length > 0; // Only the bare home page is indexed.
   if (parseLocation(params).kind === "default") {
     return pageMeta({
-      title: `Pakistan Weather Today: Live Forecast for ${CITIES.length} Cities · ${SITE_NAME}`,
+      title: brandTitle(`Pakistan Weather Today: Forecast for ${CITIES.length} Cities`),
       description: SITE_DESCRIPTION,
       path: "/",
       noindex,

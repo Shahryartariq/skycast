@@ -9,8 +9,8 @@ import { formatTempUnit } from "@/lib/format";
 import { PROVINCE_GUIDES } from "@/lib/guides";
 import { loadNation, nationSky } from "@/lib/load";
 import { parseUnits } from "@/lib/query";
-import { pageMeta, provinceSchema, provinceTrail } from "@/lib/seo";
-import { SITE_NAME, jsonLd } from "@/lib/site";
+import { brandTitle, pageMeta, provinceSchema, provinceTrail } from "@/lib/seo";
+import { jsonLd } from "@/lib/site";
 
 const describe = (province: Province) => {
   const cities = citiesIn(province.slug);
@@ -22,7 +22,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/pak
   const province = provinceBySlug((await params).province);
   if (!province) return {};
   return pageMeta({
-    title: `${province.name} Weather Today: Live Forecast by City · ${SITE_NAME}`,
+    title: brandTitle(`${province.name} Weather Today: Live Forecast by City`),
     description: describe(province),
     path: provincePath(province),
     noindex: parseUnits(await searchParams) === "imperial",

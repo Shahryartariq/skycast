@@ -1,5 +1,9 @@
+import Link from "next/link";
+
 import type { HistoryDay, HourValue } from "@/lib/air-history";
+import type { City } from "@/lib/cities";
 import { aqiBand, usAqi } from "@/lib/format";
+import { airHistoryPath } from "@/lib/seo";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -217,5 +221,22 @@ export function Sparkline({ days }: { days: HistoryDay[] }) {
         <path key={level} className={`aqi-fill-${level}`} d={d} />
       ))}
     </svg>
+  );
+}
+
+/** A line of links to other cities' history pages, e.g. "Air quality history near Lahore: Sheikhupura, Gujranwala". */
+export function AirHistoryLinks({ lead, cities }: { lead: string; cities: City[] }) {
+  return (
+    <p className="compare-links">
+      {lead}{" "}
+      {cities.map((city, i) => (
+        <span key={city.slug}>
+          <Link prefetch={false} href={airHistoryPath(city)}>
+            {city.name}
+          </Link>
+          {i < cities.length - 1 ? ", " : ""}
+        </span>
+      ))}
+    </p>
   );
 }
